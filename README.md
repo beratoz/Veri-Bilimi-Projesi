@@ -1,105 +1,87 @@
-# S&P 500 Sektör ETF'leri — Makroekonomik Olay Çalışması (Event Study) 📊
+# S&P 500 Sektör ETF'leri — Makroekonomik Olay Çalışması (Event Study)
 
-Bu proje, küresel çapta etki yaratan büyük makroekonomik olayların (seçimler, pandemiler, savaşlar) S&P 500 sektör ETF'leri ve temel emtialar üzerindeki fiyatlama ve volatilite davranışlarını inceleyen bir finansal veri bilimi çalışmasıdır.
+Büyük makroekonomik şoklarda (seçim, pandemi, savaş) S&P 500 sektörlerinin piyasadan nasıl ayrıştığını
+**olay çalışması** yöntemiyle, **anormal getiri (AR)** ve **kümülatif anormal getiri (CAR)** üzerinden inceleyen ve
+buradan **defansif portföy stratejileri** çıkaran bir finansal veri bilimi projesi.
 
-Çalışma, olayların varlık fiyatları üzerindeki etkisini ölçmek için literatürde sıkça kullanılan istatistiksel bir yöntem olan **Olay Çalışması (Event Study)** metodolojisi ile hazırlanmıştır.
-
----
-
-## 🎯 Proje Amacı
-
-Finansal piyasalar, makroekonomik şoklara tek tip bir tepki vermez. Bazı sektörler bu şoklardan derin yaralar alırken, bazıları defansif karakter göstererek piyasadan pozitif ayrışabilir. Bu projenin temel amacı:
-
-- Şok anlarında sektörlerin nasıl tepki verdiğini ölçmek,
-- Klasik "güvenli liman" algılarını veri ile test etmek,
-- Portföy yöneticileri için risk yönetimine dair rasyonel, eyleme dönüştürülebilir stratejiler üretmektir.
+**Teknolojiler:** Python, Pandas, Matplotlib, SciPy, yfinance
 
 ---
 
-## 📂 Veri ve Metodoloji
+## Araştırma Sorusu
 
-Çalışmada, piyasanın genel yönünü temsil etmek üzere **S&P 500 Endeks ETF'i (SPY)** baz alınmış ve varlıkların piyasadan ayrışma seviyeleri **Anormal Getiri (AR)** ve **Kümülatif Anormal Getiri (CAR)** metrikleriyle ölçülmüştür.
+> Makroekonomik şoklarda hangi sektörler piyasadan (SPY) olumlu ya da olumsuz ayrışıyor?
 
-- **Anormal Getiri (AR):** Hisse/Sektör Logaritmik Getirisi − SPY Logaritmik Getirisi
-- **Kümülatif Anormal Getiri (CAR):** Olay penceresi boyunca AR değerlerinin birikimli toplamı.
+## Veri
 
-### İncelenen Makroekonomik Olaylar (5 Adet)
+`Veri_Hatti.ipynb` ile yfinance'ten indirilen günlük veriler (`sp500_olay_calismasi_ham_veri.csv`, 17.520 satır).
 
-| # | Tarih | Olay | Kategori |
+| # | Olay günü (T=0) | Olay |
+|---|---|---|
+| 1 | 08.11.2016 | ABD Başkanlık Seçimleri |
+| 2 | 11.03.2020 | COVID-19 Pandemisi |
+| 3 | 24.02.2022 | Rusya – Ukrayna Savaşı |
+| 4 | 15.04.2024 | İsrail – İran Gerilimi |
+| 5 | 05.11.2024 | ABD Başkanlık Seçimleri |
+
+**Varlıklar:** SPY (piyasa), sektör ETF'leri `XLK, XLF, XLE, XLV, ITA, XLP, XLY, XLRE`, altın `GLD` ve ham petrol `CL=F`.
+
+## Yöntem
+
+1. **Anormal getiri:** AR = varlığın log getirisi − aynı gün SPY'ın log getirisi
+2. **CAR:** olay penceresindeki AR'ların toplamı. Olay günü sayacı (`T0_Goreceli_Gun`) takvim günü olduğundan hafta sonları AR = 0 kabul edilir.
+3. **Pencereler:** [−3, +3] kısa vadeli tepki (t-testi bu pencerede), [−10, +10] daha geniş tepki
+4. **t-testi:** her sektör için 5 olayın CAR değerleriyle "ortalama CAR = 0" hipotezi
+5. **Volatilite:** olay öncesi ve sonrası ortalama 10 günlük volatilite (COVID dahil ve hariç)
+
+## Bulgular
+
+| Varlık | CAR [−3, +3] | CAR [−10, +10] | Yorum |
 |---|---|---|---|
-| 1 | Kasım 2016 | ABD Başkanlık Seçimleri | Politik |
-| 2 | Mart 2020 | COVID-19 Pandemisi | Sağlık / Ekonomik |
-| 3 | Şubat 2022 | Rusya – Ukrayna Savaşı | Jeopolitik |
-| 4 | Nisan 2024 | İsrail – İran Gerilimi | Jeopolitik |
-| 5 | Kasım 2024 | ABD Başkanlık Seçimleri | Politik |
+| Ham petrol (CL=F) | −%4,3 | −%7,8 | İki pencerede de negatif; 5 olayın 4'ünde negatif |
+| Enerji (XLE) | −%3,5 | −%3,4 | İki pencerede de negatif; en büyük kayıp COVID'de (−%17,8) |
+| Sağlık (XLV) | +%1,2 | +%1,6 | İki pencerede de pozitif; 5 olayın 4'ünde pozitif |
+| Finans (XLF) | +%1,6 | +%0,2 | Kısa pencerede pozitif, geniş pencerede sıfıra yakın |
+| Altın (GLD) | −%2,6 | +%2,9 | Pencereye göre işaret değiştiriyor |
 
-### Sektör ve Varlık Evreni
+![Sektör bazlı CAR](images/03_sektor_car.png)
 
-Analiz, 3 gruba ayrılmış **10 farklı varlık** üzerinden gerçekleştirilmiştir:
+- **İstatistik:** Hiçbir sektörde p < 0,05 değil (en düşük: CL=F, p = 0,24). Yalnızca 5 olay olduğu için testin gücü düşük; sonuçlar yön gösterir, kesin kanıt değildir.
+- **Volatilite:** Olaydan sonra artıyor. Olay öncesine göre T+10'da **1,85 kat**, COVID hariç **1,35 kat**. Artışın büyük kısmı COVID'den geliyor ama diğer olaylarda da görülüyor.
 
-- **Odak Sektörler:** `XLK` (Teknoloji), `XLF` (Finans), `XLE` (Enerji), `XLV` (Sağlık), `ITA` (Savunma Sanayi)
-- **Kontrol Grubu:** `XLP` (Tüketim Temel), `XLY` (Tüketim İsteğe Bağlı), `XLRE` (Gayrimenkul)
-- **Emtia / Makro:** `GLD` (Altın), `CL=F` (Ham Petrol – WTI)
+![CAR olay penceresi](images/01_car_olay_penceresi.png)
+![Volatilite](images/02_volatilite.png)
 
-### Olay Pencereleri
+## Defansif Strateji Çıkarımları
 
-Farklı zaman dilimlerindeki etkileri ölçmek için üç farklı pencere kullanılmıştır:
+1. **Enerji ve petrol riskini azaltmak veya hedge etmek:** iki pencerede de en çok negatif ayrışan varlıklar.
+2. **Sağlık (XLV) en tutarlı defansif aday:** iki pencerede de ve çoğu olayda pozitif.
+3. **Altını tek başına hedge olarak görmemek:** etkisi pencereye göre değişiyor.
+4. **Pozisyon büyüklüğünü volatiliteye göre ayarlamak:** olay sonrasında volatilite belirgin biçimde artıyor.
 
-- **T = 0 (Olay Günü):** Anlık şok tepkisi.
-- **[−3, +3] Kısa Pencere:** Olayın 7 günlük kısa vadeli sindirilme süreci.
-- **[−10, +10] Geniş Pencere:** Geciken tepkileri ve 21 günlük tam fiyatlanma süreci.
+**Kısıt:** Sonuçlarda COVID baskın ve örneklem yalnızca 5 olay; bu çıkarımlar kesin kural değil, yön gösterici.
 
----
-
-## 📈 Temel Bulgular ve Sonuçlar
-
-Jupyter Notebook üzerinde yapılan Keşifsel Veri Analizi (EDA) ve İstatistiksel (T-Testi) değerlendirmeler sonucunda şu ekonomik eğilimler saptanmıştır:
-
-- **Negatif Ayrışan Sektörler:** Ham Petrol (`CL=F`) ve Enerji (`XLE`) sektörleri, makro şoklarda piyasa genelinden çok daha ağır yara alan varlıklardır.
-- **Pozitif Ayrışan (Defansif) Sektörler:** Finans (`XLF`) ve Sağlık (`XLV`) sektörleri kriz anlarında defansif tampon görevi görerek SPY endeksine kıyasla pozitif ayrışma eğilimi göstermiştir.
-- **Güvenli Liman Yanılgısı:** Altın (`GLD`), kriz anlarında mutlak anlamda değer kazansa da SPY'a göreceli (anormal) getiri bazında negatif ayrışmıştır. Sadece altına dayalı bir korunma (hedge) stratejisinin eksik kalabileceği görülmüştür.
-- **Volatilite Şoku Getiriden Daha Güçlüdür:** Olay pencerelerinde yön tahmini zor olsa da fiyat dalgalanmalarındaki (10 günlük volatilite) sıçrama son derece kesindir. Piyasanın **"ikinci moment" (risk)** tepkisi, **"birinci moment" (getiri yönü)** tepkisinden daha belirgindir.
-- **İstatistiksel Kısıtlılık:** 5 adet olay incelendiğinden örneklem büyüklüğü nedeniyle p-değerleri %5 anlamlılık düzeyinin üzerinde (p > 0.05) çıkmıştır. Ancak ekonomik büyüklükler ve yönlü trendler, portföy yönetimi açısından son derece tutarlıdır.
-
----
-
-## 💼 Portföy Yönetimi İçin Çıkarımlar
-
-Bu çalışmanın sonuçlarına dayanarak, makroekonomik belirsizlik dönemlerinde uygulanabilecek stratejiler:
-
-1. **Enerji / Emtia Ağırlığını Azaltın:** Makro risk alarmları çaldığında enerji sektörünün ve petrolün portföy ağırlığı düşürülmeli veya opsiyonlar ile korunmalıdır.
-2. **Sağlık ve Finans'ı Tampon Yapın:** Defansif karakteri veriyle desteklenen `XLV` ve `XLF`, kriz dönemlerinde portföy dengesini sağlamak için ağırlıklandırılabilecek en iyi adaylardır.
-3. **Volatilite Hedeflemesi (VaR) Kullanın:** Kriz anlarında *"piyasa ne yöne gidecek?"* sorusundan ziyade *"piyasa ne kadar sallanacak?"* sorusuna odaklanılmalı; pozisyon büyüklükleri artan volatiliteye göre dinamik olarak küçültülmelidir.
-
----
-
-## 🛠️ Depo İçeriği (Repository Structure)
+## Proje Yapısı
 
 ```
-📦 sp500-event-study
- ┣ 📜 sp500_olay_calismasi_eda_G.ipynb
- ┣ 📜 Sunum_SP500_Olay_Calismasi.pdf
- ┗ 📜 sp500_olay_calismasi_ham_veri.csv
+Veri-Bilimi-Projesi/
+├── sp500_olay_calismasi_eda_G.ipynb   # Analiz: AR, CAR, volatilite, t-testi, sonuçlar
+├── Veri_Hatti.ipynb                   # Verinin yfinance'ten indirilip hazırlanması
+├── sp500_olay_calismasi_ham_veri.csv  # Analizde kullanılan veri
+├── images/                            # Notebook'un ürettiği grafikler
+├── requirements.txt
+└── README.md
 ```
 
-- **`sp500_olay_calismasi_eda_G.ipynb`** — Python ile yazılmış; veri temizleme, AR/CAR hesaplamaları, görselleştirmeler (CAR grafikleri, Volatilite grafikleri, p-değerli bar chart'lar) ve istatistiksel testleri içeren ana Jupyter Notebook dosyası.
-- **`Sunum_SP500_Olay_Calismasi.pdf`** — Araştırmanın metriklerini, teorik altyapısını ve sonuçlarını özetleyen Türkçe sunum dosyası.
-- **`sp500_olay_calismasi_ham_veri.csv`** — Çalışmada kullanılan ham S&P 500 ve sektör ETF'lerine ait finansal veri seti.
-
----
-
-## ⚙️ Gereksinimler ve Kurulum
-
-Projeyi kendi bilgisayarınızda çalıştırmak için aşağıdaki Python kütüphanelerine ihtiyacınız bulunmaktadır:
+## Kurulum
 
 ```bash
-pip install pandas numpy matplotlib seaborn scipy
+pip install -r requirements.txt
+jupyter notebook sp500_olay_calismasi_eda_G.ipynb
 ```
 
-İlgili dizine gidin ve Jupyter Notebook'u başlatın:
+Veri repoda bulunduğundan analiz notebook'u doğrudan çalışır. Veriyi yeniden indirmek için `Veri_Hatti.ipynb` kullanılabilir (internet bağlantısı gerekir).
 
-```bash
-jupyter notebook
-```
+## İlgili Çalışma
 
-Ardından `sp500_olay_calismasi_eda_G.ipynb` dosyasını çalıştırarak analizleri inceleyebilirsiniz.
+- Yürük, M. F. (2022). Rusya-Ukrayna savaşının Borsa İstanbul BİST 100 endeksine etkisinin olay çalışması ile analizi. *Turkish Studies – Economy*, 17(3), 869–881. https://dx.doi.org/10.7827/TurkishStudies.62043
