@@ -52,8 +52,7 @@ $RECYCLE.BIN/
 # ============================================================
 # Büyük / Yeniden Üretilebilir Veri Dosyaları
 # ============================================================
-# Ana ham veri dosyası - pipeline'dan yeniden üretilebilir
-sp500_olay_calismasi_ham_veri.csv
+# Not: sp500_olay_calismasi_ham_veri.csv (2,4 MB) notebook'un çalışması için repoda tutulur.
 
 # Derin öğrenme hazır veri - hazirlik.ipynb ile yeniden üretilir
 derin_ogrenme_hazir_veri.csv
